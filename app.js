@@ -1,30 +1,36 @@
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Gestion RGPD
     const cookieBanner = document.getElementById('cookie-banner');
     const consent = localStorage.getItem('rgpd_consent');
 
     if (cookieBanner) {
         if (!consent) cookieBanner.classList.remove('hidden');
 
-        document.getElementById('accept-cookies')?.addEventListener('click', () => {
+        const acceptBtn = document.getElementById('accept-cookies');
+        const rejectBtn = document.getElementById('reject-cookies');
+        const manageBtn = document.getElementById('manage-cookies');
+
+        if (acceptBtn) acceptBtn.onclick = function() {
             localStorage.setItem('rgpd_consent', 'accepted');
             cookieBanner.classList.add('hidden');
-        });
-        document.getElementById('reject-cookies')?.addEventListener('click', () => {
+        };
+        if (rejectBtn) rejectBtn.onclick = function() {
             localStorage.setItem('rgpd_consent', 'rejected');
             cookieBanner.classList.add('hidden');
-        });
-        document.getElementById('manage-cookies')?.addEventListener('click', () => {
+        };
+        if (manageBtn) manageBtn.onclick = function() {
             cookieBanner.classList.remove('hidden');
-        });
+        };
     }
 
+    // 2. Navigation et flèches
     const header = document.getElementById('main-header');
     const nav = document.getElementById('categories-nav');
     const scrollLeftBtn = document.getElementById('scroll-left');
     const scrollRightBtn = document.getElementById('scroll-right');
     const filterBtns = document.querySelectorAll('.filter-btn');
 
-    window.addEventListener('scroll', () => {
+    window.addEventListener('scroll', function() {
         if (header) header.classList.toggle('scrolled', window.scrollY > 15);
     });
 
@@ -39,9 +45,10 @@ document.addEventListener('DOMContentLoaded', () => {
         nav.addEventListener('scroll', updateScrollArrows);
         window.addEventListener('resize', updateScrollArrows);
     }
-    scrollLeftBtn?.addEventListener('click', () => nav.scrollBy({ left: -220, behavior: 'smooth' }));
-    scrollRightBtn?.addEventListener('click', () => nav.scrollBy({ left: 220, behavior: 'smooth' }));
+    if (scrollLeftBtn) scrollLeftBtn.onclick = function() { nav.scrollBy({ left: -220, behavior: 'smooth' }); };
+    if (scrollRightBtn) scrollRightBtn.onclick = function() { nav.scrollBy({ left: 220, behavior: 'smooth' }); };
 
+    // 3. Affichage des offres
     const grid = document.getElementById('deals-grid');
     if (!grid || typeof DEALS_DATA === 'undefined') return;
 
@@ -58,16 +65,16 @@ document.addEventListener('DOMContentLoaded', () => {
     let favorites = JSON.parse(localStorage.getItem('radarpromo_favs') || '[]');
 
     function updateCategoryCounts() {
-        document.querySelectorAll('.cat-count').forEach(badge => {
+        document.querySelectorAll('.cat-count').forEach(function(badge) {
             const cat = badge.dataset.count;
-            const count = cat === 'all' ? DEALS_DATA.length : DEALS_DATA.filter(d => d.category === cat).length;
+            const count = cat === 'all' ? DEALS_DATA.length : DEALS_DATA.filter(function(d) { return d.category === cat; }).length;
             badge.textContent = count;
         });
         if (favCountEl) favCountEl.textContent = favorites.length;
     }
 
     function updateDisplay() {
-        let filtered = DEALS_DATA.filter(deal => {
+        let filtered = DEALS_DATA.filter(function(deal) {
             if (deal.price > 0 && deal.referencePrice > 0) {
                 const discount = ((deal.referencePrice - deal.price) / deal.referencePrice) * 100;
                 if (discount < 10) return false;
@@ -79,7 +86,7 @@ document.addEventListener('DOMContentLoaded', () => {
             return matchCategory && matchSearch;
         });
 
-        filtered.sort((a, b) => {
+        filtered.sort(function(a, b) {
             if (currentSort === 'price-asc') return (a.price || 99999) - (b.price || 99999);
             if (currentSort === 'price-desc') return (b.price || 0) - (a.price || 0);
             const discA = a.price > 0 ? (a.referencePrice - a.price) / a.referencePrice : 0.25;
@@ -88,7 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
         });
 
         if (resultsCount) {
-            resultsCount.textContent = `${filtered.length} offre${filtered.length > 1 ? 's' : ''} vérifiée${filtered.length > 1 ? 's' : ''}`;
+            resultsCount.textContent = filtered.length + ' offre' + (filtered.length > 1 ? 's' : '') + ' vérifiée' + (filtered.length > 1 ? 's' : '');
         }
         renderDeals(filtered);
     }
@@ -99,88 +106,75 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        grid.innerHTML = deals.map(deal => {
+        grid.innerHTML = deals.map(function(deal) {
             const hasFixedPrice = deal.price > 0 && deal.referencePrice > 0;
             const discount = hasFixedPrice ? Math.round(((deal.referencePrice - deal.price) / deal.referencePrice) * 100) : 0;
             const savings = hasFixedPrice ? (deal.referencePrice - deal.price).toFixed(2) : 0;
             const isFav = favorites.includes(deal.id);
 
-            return `
-                <article class="deal-card">
-                    <div>
-                        <div class="deal-header">
-                            <span class="merchant-pill">${deal.merchant}</span>
-                            <span class="discount-badge">${hasFixedPrice ? `-${discount}%` : 'OFFRE FLASH'}</span>
-                        </div>
-                        <div class="deal-img-wrapper">
-                            <img src="${deal.image}" alt="${deal.title}" class="deal-img" loading="lazy">
-                        </div>
-                        <span class="verified-tag">✓ Offre officielle vérifiée</span>
-                        <h3 class="deal-title">${deal.title}</h3>
-                    </div>
-                    <div>
-                        <div class="price-box">
-                            ${hasFixedPrice ? `
-                                <div class="price-row">
-                                    <span class="current-price">${deal.price.toFixed(2)} €</span>
-                                    <span class="old-price">${deal.referencePrice.toFixed(2)} €</span>
-                                </div>
-                                <span class="savings-text">Vous économisez ${savings} €</span>
-                                <span class="omnibus-note">Prix le plus bas avant promo : ${deal.referencePrice.toFixed(2)} €</span>
-                            ` : `
-                                <div class="price-row">
-                                    <span class="current-price" style="font-size: 1.15rem; color: var(--primary);">Prix promo en direct</span>
-                                </div>
-                                <span class="omnibus-note">Voir le tarif réduit directement sur ${deal.merchant}</span>
-                            `}
-                        </div>
-                        <div class="card-actions">
-                            <a href="${deal.affiliateUrl}" target="_blank" rel="sponsored nofollow noopener" class="btn-deal">
-                                Voir chez ${deal.merchant}
-                            </a>
-                            <button class="btn-share" title="Sauvegarder en favori" onclick="toggleFavorite(${deal.id})">
-                                ${isFav ? '❤️' : '🤍'}
-                            </button>
-                            <button class="btn-share" title="Copier le lien" onclick="copyDealLink('${deal.affiliateUrl}', this)">
-                                🔗
-                            </button>
-                        </div>
-                    </div>
-                </article>
-            `;
+            const priceHTML = hasFixedPrice
+                ? '<div class="price-row"><span class="current-price">' + deal.price.toFixed(2) + ' €</span><span class="old-price">' + deal.referencePrice.toFixed(2) + ' €</span></div><span class="savings-text">Vous économisez ' + savings + ' €</span><span class="omnibus-note">Prix le plus bas avant promo : ' + deal.referencePrice.toFixed(2) + ' €</span>'
+                : '<div class="price-row"><span class="current-price" style="font-size: 1.15rem; color: var(--primary);">Prix promo en direct</span></div><span class="omnibus-note">Voir le tarif réduit directement sur ' + deal.merchant + '</span>';
+
+            return '<article class="deal-card">' +
+                '<div>' +
+                    '<div class="deal-header">' +
+                        '<span class="merchant-pill">' + deal.merchant + '</span>' +
+                        '<span class="discount-badge">' + (hasFixedPrice ? '-' + discount + '%' : 'OFFRE FLASH') + '</span>' +
+                    '</div>' +
+                    '<div class="deal-img-wrapper">' +
+                        '<img src="' + deal.image + '" alt="' + deal.title + '" class="deal-img" loading="lazy">' +
+                    '</div>' +
+                    '<span class="verified-tag">✓ Offre officielle vérifiée</span>' +
+                    '<h3 class="deal-title">' + deal.title + '</h3>' +
+                '</div>' +
+                '<div>' +
+                    '<div class="price-box">' + priceHTML + '</div>' +
+                    '<div class="card-actions">' +
+                        '<a href="' + deal.affiliateUrl + '" target="_blank" rel="sponsored nofollow noopener" class="btn-deal">Voir chez ' + deal.merchant + '</a>' +
+                        '<button class="btn-share" title="Favori" onclick="toggleFavorite(' + deal.id + ')">' + (isFav ? '❤️' : '🤍') + '</button>' +
+                        '<button class="btn-share" title="Copier" onclick="copyDealLink(\'' + deal.affiliateUrl + '\', this)">🔗</button>' +
+                    '</div>' +
+                '</div>' +
+            '</article>';
         }).join('');
     }
 
-    filterBtns.forEach(btn => {
-        btn.addEventListener('click', () => {
+    filterBtns.forEach(function(btn) {
+        btn.onclick = function() {
             showOnlyFavs = false;
-            favFilterBtn?.classList.remove('active');
-            filterBtns.forEach(b => b.classList.remove('active'));
+            if (favFilterBtn) favFilterBtn.classList.remove('active');
+            filterBtns.forEach(function(b) { b.classList.remove('active'); });
             btn.classList.add('active');
-            btn.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
             currentCategory = btn.dataset.category;
             updateDisplay();
-        });
+        };
     });
 
-    favFilterBtn?.addEventListener('click', () => {
-        showOnlyFavs = !showOnlyFavs;
-        favFilterBtn.classList.toggle('active', showOnlyFavs);
-        updateDisplay();
-    });
+    if (favFilterBtn) {
+        favFilterBtn.onclick = function() {
+            showOnlyFavs = !showOnlyFavs;
+            favFilterBtn.classList.toggle('active', showOnlyFavs);
+            updateDisplay();
+        };
+    }
 
-    searchInput?.addEventListener('input', (e) => {
-        currentSearch = e.target.value;
-        updateDisplay();
-    });
+    if (searchInput) {
+        searchInput.oninput = function(e) {
+            currentSearch = e.target.value;
+            updateDisplay();
+        };
+    }
 
-    sortSelect?.addEventListener('change', (e) => {
-        currentSort = e.target.value;
-        updateDisplay();
-    });
+    if (sortSelect) {
+        sortSelect.onchange = function(e) {
+            currentSort = e.target.value;
+            updateDisplay();
+        };
+    }
 
     window.toggleFavorite = function(id) {
-        favorites = favorites.includes(id) ? favorites.filter(f => f !== id) : [...favorites, id];
+        favorites = favorites.includes(id) ? favorites.filter(function(f) { return f !== id; }) : favorites.concat([id]);
         localStorage.setItem('radarpromo_favs', JSON.stringify(favorites));
         updateCategoryCounts();
         updateDisplay();
@@ -192,9 +186,9 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 function copyDealLink(url, btnElement) {
-    navigator.clipboard.writeText(url).then(() => {
+    navigator.clipboard.writeText(url).then(function() {
         const originalText = btnElement.textContent;
         btnElement.textContent = '✅';
-        setTimeout(() => { btnElement.textContent = originalText; }, 1500);
+        setTimeout(function() { btnElement.textContent = originalText; }, 1500);
     });
 }
