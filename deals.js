@@ -1,13 +1,13 @@
 const DEALS_DATA = [
     {
         id: 1,
-        title: "TOCOL Coque pour iPhone 18 Pro, Compatible avec MagSafe, Bordeaux",
+        title: "TOCOL Coque pour iPhone 16 Pro, Compatible avec MagSafe, Bordeaux",
         category: "tech",
         merchant: "Amazon",
-        price: 0
+        price: 0,
         referencePrice: 0,
-        image: "'https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/71qEGRk6jeL._AC_SL1500_.jpg' width='300' height='180' viewBox='0 0 300 180'><rect width='300' height='180' fill='%23f1f5f9'/><rect x='75' y='25' width='150' height='95' rx='6' fill='%231e293b'/><rect x='82' y='32' width='136' height='81' fill='%233b82f6'/><rect x='135' y='120' width='30' height='25' fill='%2364748b'/><rect x='110' y='145' width='80' height='8' rx='4' fill='%23475569'/></svg>",
-        affiliateUrl: "https://link.amazon/B09pimAKA"
+        image: "https://m.media-amazon.com/images/W/BW_MEDIAX_AVIF_MEASUREMENT_1306696-T4/images/I/71qEGRk6jeL._AC_SL1500_.jpg",
+        affiliateUrl: "https://link.amazon/B069OEc0v"
     },
     {
         id: 2,
